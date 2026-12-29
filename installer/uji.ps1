@@ -11,6 +11,22 @@ Add-Type -Namespace Uji -Name Win -MemberDefinition @'
 [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
 [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, int d, UIntPtr e);
 [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint f, UIntPtr e);
+[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+[DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(Titik p);
+[DllImport("user32.dll")] public static extern bool GetCursorPos(out Titik p);
+[DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out Kotak r);
+[DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassName(IntPtr h, System.Text.StringBuilder s, int n);
+[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
+public struct Titik { public int X, Y; }
+public struct Kotak { public int L, T, R, B; }
+public static string Info(IntPtr h) {
+  if (h == IntPtr.Zero) return "tidak ada";
+  var c = new System.Text.StringBuilder(80); GetClassName(h, c, 80); Kotak r; GetWindowRect(h, out r); uint pid; GetWindowThreadProcessId(h, out pid);
+  string n = "?"; try { n = System.Diagnostics.Process.GetProcessById((int)pid).ProcessName; } catch { }
+  return n + " [" + c + "] " + r.L + "," + r.T + " - " + r.R + "," + r.B;
+}
+public static string Kursor() { Titik p; if (!GetCursorPos(out p)) return "kursor tidak terbaca"; return p.X + "," + p.Y + " di atas " + Info(WindowFromPoint(p)); }
 '@
 $fail = @()
 function Cek($ok, $nama) { if ($ok) { "LULUS  $nama" } else { "GAGAL  $nama"; $script:fail += $nama; "::error::$nama" } }
@@ -42,10 +58,13 @@ Cek (Test-Path $exe) 'berkas aplikasi ada'
 Cek (Test-Path $link) 'pintasan Start Menu ada'
 Cek ((Get-ItemProperty $run).Paynamic -eq "`"$exe`"") 'autostart mengarah ke aplikasi'
 
-$t = Get-Date; Start-Process $exe
+Foto '0-sebelum'; Start-Process $exe
 for ($i = 0; $i -lt 60 -and -not (Get-Process Paynamic -ErrorAction SilentlyContinue | Where-Object { $_.TotalProcessorTime.TotalSeconds -gt 1 }); $i++) { Start-Sleep -Milliseconds 500 }
 Start-Sleep 6; Cek (Hidup) 'aplikasi menyala'; Foto '1-awal'
+"Jendela depan: $([Uji.Win]::Info([Uji.Win]::GetForegroundWindow()))"
+"Pulau tampil: berubah $(Beda '0-sebelum' '1-awal')%"
 Ke $mid 22; Start-Sleep -Milliseconds 250; Foto '2-membuka'; Start-Sleep 2; Foto '3-terbuka'
+"Kursor: $([Uji.Win]::Kursor())"
 foreach ($n in 1..8) { [Uji.Win]::mouse_event(0x0800, 0, 0, -120, [UIntPtr]::Zero); Start-Sleep -Milliseconds 900; Foto "4-halaman$n" }
 Ke 40 ($scr.Height - 120); Start-Sleep 2; Foto '5-tertutup'
 foreach ($k in 0x11, 0x12, 0x20) { [Uji.Win]::keybd_event($k, 0, 0, [UIntPtr]::Zero) }
