@@ -67,6 +67,15 @@ Ke $mid 22; Start-Sleep -Milliseconds 250; Foto '2-membuka'; Start-Sleep 2; Foto
 "Kursor: $([Uji.Win]::Kursor())"
 foreach ($n in 1..8) { [Uji.Win]::mouse_event(0x0800, 0, 0, -120, [UIntPtr]::Zero); Start-Sleep -Milliseconds 900; Foto "4-halaman$n" }
 Ke 40 ($scr.Height - 120); Start-Sleep 2; Foto '5-tertutup'
+# Kursor dilempar sekali dari area kosong di bawah pulau lalu diam. Dulu kadang tidak membuka.
+$buka = 0; $kali = 10
+foreach ($n in 1..$kali) {
+  [void][Uji.Win]::SetCursorPos($mid, 320); Start-Sleep -Milliseconds (900 + 13 * $n)
+  [void][Uji.Win]::SetCursorPos($mid, 20); Start-Sleep -Milliseconds 900; Foto 'lompat'
+  if ((Beda '5-tertutup' 'lompat') -gt 8) { $buka++ }
+}
+Cek ($buka -eq $kali) "sekali lempar kursor langsung membuka ($buka dari $kali)"
+Ke 40 ($scr.Height - 120); Start-Sleep 2
 foreach ($k in 0x11, 0x12, 0x20) { [Uji.Win]::keybd_event($k, 0, 0, [UIntPtr]::Zero) }
 foreach ($k in 0x20, 0x12, 0x11) { [Uji.Win]::keybd_event($k, 0, 2, [UIntPtr]::Zero) }
 Start-Sleep 2; [Windows.Forms.SendKeys]::SendWait('12*8{+}4'); Start-Sleep 1; Foto '6-tanya'
