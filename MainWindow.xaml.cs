@@ -212,6 +212,9 @@ public partial class MainWindow : Window
         if (!Native.GetCursorPos(out var p)) return;
         var s = ToStage(p.X, p.Y);
         if (OverIsland(s) || s.X < 0 || s.Y < 0 || s.X > StageW || s.Y > StageH) SetThrough(false);
+        // selama tembus klik, gerakan kursor sampai ke jendela lain. Kalau kursornya sudah berhenti di atas pulau,
+        // tidak akan ada kabar gerakan lagi, jadi tanggapi sekarang juga
+        if (!_through && OverPill(s)) PointerOver();
     }
 
     /// <summary>Titik layar (piksel) ke koordinat panggung.</summary>
@@ -247,6 +250,12 @@ public partial class MainWindow : Window
             if (_hover && !_leaveTimer.IsEnabled) _leaveTimer.Start();
             return;
         }
+        PointerOver();
+    }
+
+    /// <summary>Kursor berada di atas pulau: tahan notifikasi yang penting, atau buka pulaunya.</summary>
+    void PointerOver()
+    {
         _leaveTimer.Stop();
         if (_hover) return;
         if (_mode == Mode.Toast && _toasts.Current is { Holds: true }) { HoldToast(); return; }
