@@ -66,7 +66,9 @@ Start-Sleep 6; Cek (Hidup) 'aplikasi menyala'; Foto '1-awal'
 Ke $mid 22; Start-Sleep -Milliseconds 250; Foto '2-membuka'; Start-Sleep 2; Foto '3-terbuka'
 "Kursor: $([Uji.Win]::Kursor())"
 foreach ($n in 1..8) { [Uji.Win]::mouse_event(0x0800, 0, 0, -120, [UIntPtr]::Zero); Start-Sleep -Milliseconds 900; Foto "4-halaman$n" }
+"Saat dipakai: depan $([Uji.Win]::Info([Uji.Win]::GetForegroundWindow())); kursor $([Uji.Win]::Kursor())"
 Ke 40 ($scr.Height - 120); Start-Sleep 2; Foto '5-tertutup'
+"Sesudah pergi: $([Uji.Win]::Kursor()); tampil $(Beda '0-sebelum' '5-tertutup')%; terbuka $(Beda '0-sebelum' '3-terbuka')%"
 # Kursor dilempar sekali dari area kosong di bawah pulau lalu diam. Dulu kadang tidak membuka.
 $buka = 0; $kali = 10
 foreach ($n in 1..$kali) {

@@ -1,13 +1,9 @@
-name: Build dan rilis
+name: Diagnosa
 
 # Setiap push: build installer dan uji di Windows.
 # Tag v3.0.0 membuat rilis, tag dengan tanda hubung (v3.0.0-beta.1) membuat pre-release.
 on:
   push:
-    branches: ["**"]
-    tags: ["v*"]
-  pull_request:
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -58,43 +54,23 @@ jobs:
           if ($LASTEXITCODE) { throw 'ISCC gagal' }
           Get-Item dist\Paynamic-Setup.exe | Format-List Name, Length
 
-      - name: Uji pasang, jalankan, perbarui, hapus
-        shell: powershell
-        run: .\installer\uji.ps1 -Setup dist\Paynamic-Setup.exe -Out uji
-
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: hasil-uji
-          path: uji
-          if-no-files-found: ignore
-
       - uses: actions/upload-artifact@v7
         with:
           name: installer
           path: dist/Paynamic-Setup.exe
 
-  rilis:
-    if: github.ref_type == 'tag'
+  uji:
     needs: installer
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
+    runs-on: windows-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           name: installer
-      - name: Terbitkan
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          TAG: ${{ github.ref_name }}
-        run: |
-          sha256sum Paynamic-Setup.exe > Paynamic-Setup.exe.sha256
-          pre=(); case "$TAG" in *-*) pre=(--prerelease);; esac
-          cat > catatan.md <<'EOF'
-          Unduh **Paynamic-Setup.exe**, klik dua kali, selesai. .NET sudah termasuk, tidak perlu izin administrator.
-
-          Butuh Windows 10 versi 2004 atau lebih baru, 64-bit. Installer belum ditandatangani secara digital, jadi Windows bisa menampilkan SmartScreen: klik **More info**, lalu **Run anyway**.
-          EOF
-          gh release create "$TAG" Paynamic-Setup.exe Paynamic-Setup.exe.sha256 --verify-tag --title "Paynamic Island ${TAG#v}" --notes-file catatan.md "${pre[@]}"
+      - shell: powershell
+        run: .\installer\uji.ps1 -Setup Paynamic-Setup.exe -Out uji
