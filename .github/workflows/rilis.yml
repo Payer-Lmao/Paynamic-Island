@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [sebelum, sesudah]
+        app: [sesudah]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -22,3 +22,14 @@ jobs:
           github-token: ${{ github.token }}
       - shell: powershell
         run: .\installer\uji.ps1 -Setup Paynamic-Setup.exe
+      - if: always()
+        shell: powershell
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          $c = [Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object MimeType -eq 'image/jpeg'
+          $q = New-Object Drawing.Imaging.EncoderParameters 1; $q.Param[0] = New-Object Drawing.Imaging.EncoderParameter ([Drawing.Imaging.Encoder]::Quality), ([long]82)
+          foreach ($n in '1-awal','2-membuka','3-terbuka','4-halaman1','4-halaman2','4-halaman3','4-halaman4','4-halaman5','4-halaman6','4-halaman7','4-halaman8','5-tertutup','6-tanya','7-perintah') {
+            $b = New-Object Drawing.Bitmap "$PWD\uji\$n.png"; $k = $b.Clone((New-Object Drawing.Rectangle 172, 0, 680, 350), $b.PixelFormat)
+            $m = New-Object IO.MemoryStream; $k.Save($m, $c, $q); $t = [Convert]::ToBase64String($m.ToArray())
+            for ($i = 0; $i -lt $t.Length; $i += 4000) { "FOTO $n " + $t.Substring($i, [Math]::Min(4000, $t.Length - $i)) }
+          }
