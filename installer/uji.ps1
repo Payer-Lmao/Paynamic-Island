@@ -20,6 +20,15 @@ function Foto($nama) {
   try { $g.CopyFromScreen(0, 0, 0, 0, $b.Size); $b.Save("$Out\$nama.png") } catch { "tidak bisa memotret: $_" }
   $g.Dispose(); $b.Dispose()
 }
+# Persen titik yang berubah jelas antara dua foto (contoh tiap 4 piksel)
+function Beda($a, $b) {
+  $p = New-Object Drawing.Bitmap "$Out\$a.png"; $q = New-Object Drawing.Bitmap "$Out\$b.png"; $n = 0; $d = 0
+  for ($y = 0; $y -lt $p.Height; $y += 4) { for ($x = 0; $x -lt $p.Width; $x += 4) {
+    $c = $p.GetPixel($x, $y); $e = $q.GetPixel($x, $y); $n++
+    if ([Math]::Abs($c.R - $e.R) + [Math]::Abs($c.G - $e.G) + [Math]::Abs($c.B - $e.B) -gt 40) { $d++ }
+  } }
+  $p.Dispose(); $q.Dispose(); [Math]::Round(100 * $d / $n, 1)
+}
 function Ke($x, $y) { [void][Uji.Win]::SetCursorPos($x - 3, $y); Start-Sleep -Milliseconds 30; [void][Uji.Win]::SetCursorPos($x, $y); [Uji.Win]::mouse_event(1, 1, 0, 0, [UIntPtr]::Zero) }
 function Hidup { [bool](Get-Process Paynamic -ErrorAction SilentlyContinue) }
 function Pasang($ket) {
@@ -45,6 +54,10 @@ Start-Sleep 2; [Windows.Forms.SendKeys]::SendWait('12*8{+}4'); Start-Sleep 1; Fo
 [Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep 1; [Windows.Forms.SendKeys]::SendWait('/todo uji installer{ENTER}'); Start-Sleep 1; Foto '7-perintah'
 [Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep 2; Foto '8-selesai'
 Cek (Hidup) 'aplikasi bertahan setelah dipakai'
+$buka = Beda '5-tertutup' '3-terbuka'; Cek ($buka -gt 8) "pulau membuka saat disentuh dan menutup lagi (berubah $buka%)"
+$hal = @(Beda '3-terbuka' '4-halaman1'); foreach ($n in 2..8) { $hal += Beda "4-halaman$($n - 1)" "4-halaman$n" }
+Cek (-not ($hal | Where-Object { $_ -lt 0.5 })) "roda mouse mengganti halaman (berubah $($hal -join '%, ')%)"
+$tanya = Beda '5-tertutup' '6-tanya'; Cek ($tanya -gt 8) "panel Tanya tampil (berubah $tanya%)"
 Cek ((Test-Path "$data\data.json") -and (Select-String 'uji installer' "$data\data.json" -Quiet)) 'pintasan, kotak Tanya, dan penyimpanan data'
 $p = Get-Process Paynamic -ErrorAction SilentlyContinue; if ($p) { "Memori $([int]($p.WorkingSet64 / 1MB)) MB, CPU $([int]$p.TotalProcessorTime.TotalSeconds) dtk" }
 
