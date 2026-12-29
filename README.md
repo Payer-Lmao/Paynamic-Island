@@ -57,7 +57,7 @@ Butuh .NET 8 SDK (`winget install Microsoft.DotNet.SDK.8`).
 
 ### Merilis versi baru
 
-Naikkan `<Version>` di `Paynamic.csproj`, lalu buat tag dengan nomor yang sama, misalnya `v3.1.0`. GitHub Actions membuat installer, mengujinya di Windows (pasang, buka, pakai, update, hapus), lalu menerbitkannya di Releases. Tag dengan tanda hubung, misalnya `v3.1.0-beta.1`, menjadi pre-release.
+Naikkan `<Version>` di `Paynamic.csproj`, lalu buka **Releases > Draft a new release**, tulis tag baru dengan nomor yang sama, misalnya `v3.1.0`, dan klik **Publish release** (atau push tag itu lewat git). GitHub Actions membuat installer, mengujinya di Windows (pasang, buka, pakai, update, hapus), lalu memasangnya di rilis itu, sekitar lima menit. Untuk versi percobaan pakai tanda hubung, misalnya `v3.1.0-beta.1`, dan centang **Set as a pre-release**.
 
 ## Privasi
 

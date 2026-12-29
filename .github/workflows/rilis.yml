@@ -97,4 +97,10 @@ jobs:
 
           Butuh Windows 10 versi 2004 atau lebih baru, 64-bit. Installer belum ditandatangani secara digital, jadi Windows bisa menampilkan SmartScreen: klik **More info**, lalu **Run anyway**.
           EOF
-          gh release create "$TAG" Paynamic-Setup.exe Paynamic-Setup.exe.sha256 --verify-tag --title "Paynamic Island ${TAG#v}" --notes-file catatan.md "${pre[@]}"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            # rilis sudah dibuat lewat halaman GitHub: cukup pasang berkasnya, catatan yang sudah ditulis tidak diubah
+            gh release upload "$TAG" Paynamic-Setup.exe Paynamic-Setup.exe.sha256 --clobber
+            if [ -z "$(gh release view "$TAG" --json body --jq .body)" ]; then gh release edit "$TAG" --notes-file catatan.md; fi
+          else
+            gh release create "$TAG" Paynamic-Setup.exe Paynamic-Setup.exe.sha256 --verify-tag --title "Paynamic Island ${TAG#v}" --notes-file catatan.md "${pre[@]}"
+          fi
