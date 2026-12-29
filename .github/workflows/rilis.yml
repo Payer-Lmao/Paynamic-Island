@@ -1,77 +1,25 @@
 name: Diagnosa
-
-# Setiap push: build installer dan uji di Windows.
-# Tag v3.0.0 membuat rilis, tag dengan tanda hubung (v3.0.0-beta.1) membuat pre-release.
 on:
   push:
     branches: [claude/uji-sebelum]
-
 permissions:
   contents: read
-
+  actions: read
 jobs:
-  installer:
-    runs-on: windows-latest
-    timeout-minutes: 30
-    env:
-      DOTNET_NOLOGO: "1"
-      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
-      INNO_VERSION: "6.7.4"
-      INNO_SHA256: a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: 8.0.x
-
-      - name: Tentukan versi
-        shell: pwsh
-        run: |
-          $base = ([xml](Get-Content Paynamic.csproj)).SelectSingleNode('//Version').InnerText
-          $app = $base
-          if ($env:GITHUB_REF_TYPE -eq 'tag') {
-            $app = $env:GITHUB_REF_NAME -replace '^v', ''
-            if (($app -split '-')[0] -ne $base) { throw "Tag $env:GITHUB_REF_NAME tidak cocok dengan <Version>$base</Version> di Paynamic.csproj" }
-          }
-          "APP_VERSION=$app" >> $env:GITHUB_ENV
-          "FILE_VERSION=$base" >> $env:GITHUB_ENV
-
-      - name: Build aplikasi
-        run: dotnet publish Paynamic.csproj -c Release -r win-x64 --self-contained true -p:PublishReadyToRun=true -p:DebugType=none -o dist-installer
-
-      - name: Pasang Inno Setup
-        shell: pwsh
-        run: |
-          $f = "$env:RUNNER_TEMP\inno.exe"
-          Invoke-WebRequest "https://github.com/jrsoftware/issrc/releases/download/is-$($env:INNO_VERSION -replace '\.', '_')/innosetup-$env:INNO_VERSION.exe" -OutFile $f
-          if ((Get-FileHash $f -Algorithm SHA256).Hash -ne $env:INNO_SHA256) { throw 'Berkas Inno Setup tidak sesuai' }
-          Start-Process $f -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER', "/DIR=`"$env:RUNNER_TEMP\inno`"" -Wait
-
-      - name: Build installer
-        shell: pwsh
-        run: |
-          & "$env:RUNNER_TEMP\inno\ISCC.exe" /Qp "/DAppVersion=$env:APP_VERSION" "/DFileVersion=$env:FILE_VERSION" installer\Paynamic.iss
-          if ($LASTEXITCODE) { throw 'ISCC gagal' }
-          Get-Item dist\Paynamic-Setup.exe | Format-List Name, Length
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: installer
-          path: dist/Paynamic-Setup.exe
-
   uji:
-    needs: installer
     runs-on: windows-latest
-    timeout-minutes: 12
+    timeout-minutes: 6
     strategy:
       fail-fast: false
       matrix:
-        n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+        app: [sebelum, sesudah]
+        uji: [isya, bayangan]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           name: installer
+          run-id: ${{ matrix.app == 'sebelum' && '52522081796' || '52522086493' }}
+          github-token: ${{ github.token }}
       - shell: powershell
-        run: .\installer\uji.ps1 -Setup Paynamic-Setup.exe -Out uji
+        run: .\installer\diag.ps1 -Setup Paynamic-Setup.exe -Uji ${{ matrix.uji }}
