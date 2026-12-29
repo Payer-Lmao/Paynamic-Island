@@ -13,7 +13,6 @@ jobs:
       fail-fast: false
       matrix:
         app: [sebelum, sesudah]
-        uji: [isya, bayangan]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -22,4 +21,4 @@ jobs:
           run-id: ${{ matrix.app == 'sebelum' && '52522081796' || '52522086493' }}
           github-token: ${{ github.token }}
       - shell: powershell
-        run: .\installer\diag.ps1 -Setup Paynamic-Setup.exe -Uji ${{ matrix.uji }}
+        run: .\installer\uji.ps1 -Setup Paynamic-Setup.exe
