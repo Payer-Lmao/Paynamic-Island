@@ -68,6 +68,7 @@ Foto '0-sebelum'; Nyalakan; Cek (Hidup) 'aplikasi menyala'; Foto '1-awal'
 "Pulau tampil: berubah $(Beda '0-sebelum' '1-awal')%"
 # Pengingat sholat sengaja ditahan saat ditunjuk kursor. Matikan supaya hasil uji tidak bergantung pada jam berapa uji berjalan.
 Get-Process Paynamic | Stop-Process -Force; Start-Sleep 1
+[void](New-Item -ItemType Directory -Force $data)
 $set = if (Test-Path "$data\settings.json") { Get-Content "$data\settings.json" -Raw | ConvertFrom-Json } else { [pscustomobject]@{} }
 $set | Add-Member PrayerAlerts $false -Force; [IO.File]::WriteAllText("$data\settings.json", ($set | ConvertTo-Json -Depth 20))
 Nyalakan
