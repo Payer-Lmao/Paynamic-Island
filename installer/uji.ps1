@@ -58,23 +58,33 @@ Cek (Test-Path $exe) 'berkas aplikasi ada'
 Cek (Test-Path $link) 'pintasan Start Menu ada'
 Cek ((Get-ItemProperty $run).Paynamic -eq "`"$exe`"") 'autostart mengarah ke aplikasi'
 
-Foto '0-sebelum'; Start-Process $exe
-for ($i = 0; $i -lt 60 -and -not (Get-Process Paynamic -ErrorAction SilentlyContinue | Where-Object { $_.TotalProcessorTime.TotalSeconds -gt 1 }); $i++) { Start-Sleep -Milliseconds 500 }
-Start-Sleep 6; Cek (Hidup) 'aplikasi menyala'; Foto '1-awal'
+function Nyalakan {
+  Start-Process $exe
+  for ($i = 0; $i -lt 60 -and -not (Get-Process Paynamic -ErrorAction SilentlyContinue | Where-Object { $_.TotalProcessorTime.TotalSeconds -gt 1 }); $i++) { Start-Sleep -Milliseconds 500 }
+  Start-Sleep 6
+}
+Foto '0-sebelum'; Nyalakan; Cek (Hidup) 'aplikasi menyala'; Foto '1-awal'
 "Jendela depan: $([Uji.Win]::Info([Uji.Win]::GetForegroundWindow()))"
 "Pulau tampil: berubah $(Beda '0-sebelum' '1-awal')%"
+# Pengingat sholat sengaja ditahan saat ditunjuk kursor. Matikan supaya hasil uji tidak bergantung pada jam berapa uji berjalan.
+Get-Process Paynamic | Stop-Process -Force; Start-Sleep 1
+[void](New-Item -ItemType Directory -Force $data)
+$set = if (Test-Path "$data\settings.json") { Get-Content "$data\settings.json" -Raw | ConvertFrom-Json } else { [pscustomobject]@{} }
+$set | Add-Member PrayerAlerts $false -Force; [IO.File]::WriteAllText("$data\settings.json", ($set | ConvertTo-Json -Depth 20))
+Nyalakan
 Ke $mid 22; Start-Sleep -Milliseconds 250; Foto '2-membuka'; Start-Sleep 2; Foto '3-terbuka'
 "Kursor: $([Uji.Win]::Kursor())"
 foreach ($n in 1..8) { [Uji.Win]::mouse_event(0x0800, 0, 0, -120, [UIntPtr]::Zero); Start-Sleep -Milliseconds 900; Foto "4-halaman$n" }
 Ke 40 ($scr.Height - 120); Start-Sleep 2; Foto '5-tertutup'
-# Kursor dilempar sekali dari area kosong di bawah pulau lalu diam. Dulu kadang tidak membuka.
-$buka = 0; $kali = 10
-foreach ($n in 1..$kali) {
-  [void][Uji.Win]::SetCursorPos($mid, 320); Start-Sleep -Milliseconds (900 + 13 * $n)
-  [void][Uji.Win]::SetCursorPos($mid, 20); Start-Sleep -Milliseconds 900; Foto 'lompat'
+# Kursor singgah di bayangan pulau (yang tembus klik), pindah sekali ke pulau, lalu diam
+$buka = 0; $kali = 0
+foreach ($y in 48, 58) { foreach ($ms in 20, 35, 200) {
+  [void][Uji.Win]::SetCursorPos($mid, $y); Start-Sleep -Milliseconds $ms
+  [void][Uji.Win]::SetCursorPos($mid, 20); Start-Sleep -Milliseconds 900; Foto 'lompat'; $kali++
   if ((Beda '5-tertutup' 'lompat') -gt 8) { $buka++ }
-}
-Cek ($buka -eq $kali) "sekali lempar kursor langsung membuka ($buka dari $kali)"
+  [void][Uji.Win]::SetCursorPos(40, $scr.Height - 120); Start-Sleep -Milliseconds 1000
+} }
+Cek ($buka -eq $kali) "membuka walau kursor lewat bayangan ($buka dari $kali)"
 Ke 40 ($scr.Height - 120); Start-Sleep 2
 foreach ($k in 0x11, 0x12, 0x20) { [Uji.Win]::keybd_event($k, 0, 0, [UIntPtr]::Zero) }
 foreach ($k in 0x20, 0x12, 0x11) { [Uji.Win]::keybd_event($k, 0, 2, [UIntPtr]::Zero) }
