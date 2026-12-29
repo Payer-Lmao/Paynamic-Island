@@ -1,0 +1,81 @@
+<Application x:Class="Paynamic.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             ShutdownMode="OnExplicitShutdown">
+    <Application.Resources>
+        <!-- Gaya teks bertema: font dan bobot mengikuti tema aktif (diisi ThemeManager) -->
+        <Style x:Key="T.Regular" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{DynamicResource F.Regular}" />
+            <Setter Property="FontWeight" Value="{DynamicResource W.Regular}" />
+        </Style>
+        <Style x:Key="T.Medium" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{DynamicResource F.Medium}" />
+            <Setter Property="FontWeight" Value="{DynamicResource W.Medium}" />
+        </Style>
+        <Style x:Key="T.SemiBold" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{DynamicResource F.SemiBold}" />
+            <Setter Property="FontWeight" Value="{DynamicResource W.SemiBold}" />
+        </Style>
+        <Style x:Key="T.Bold" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{DynamicResource F.Bold}" />
+            <Setter Property="FontWeight" Value="{DynamicResource W.Bold}" />
+        </Style>
+        <Style x:Key="T.Heavy" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{DynamicResource F.Heavy}" />
+            <Setter Property="FontWeight" Value="{DynamicResource W.Heavy}" />
+        </Style>
+
+        <!-- Bilah gulir tipis yang menebal warnanya saat disentuh -->
+        <Style x:Key="ThinThumb" TargetType="Thumb">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Thumb">
+                        <Border Background="Transparent">
+                            <Border x:Name="B" Width="4" CornerRadius="2" Background="#FF8E8E93" Opacity="0.45" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Opacity" Value="0.8" /></Trigger>
+                            <Trigger Property="IsDragging" Value="True"><Setter TargetName="B" Property="Opacity" Value="1" /></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="ScrollBar">
+            <Setter Property="Width" Value="8" />
+            <Setter Property="MinWidth" Value="8" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollBar">
+                        <Track x:Name="PART_Track" IsDirectionReversed="True">
+                            <Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" Focusable="False" /></Track.DecreaseRepeatButton>
+                            <Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" Focusable="False" /></Track.IncreaseRepeatButton>
+                            <Track.Thumb><Thumb Style="{StaticResource ThinThumb}" MinHeight="24" /></Track.Thumb>
+                        </Track>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="ToolTip">
+            <Setter Property="Background" Value="#F0202024" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="FontFamily" Value="{DynamicResource F.Medium}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToolTip">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="8" Padding="9,5" BorderBrush="#30FFFFFF" BorderThickness="1" MaxWidth="360">
+                            <ContentPresenter>
+                                <ContentPresenter.Resources>
+                                    <Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap" /></Style>
+                                </ContentPresenter.Resources>
+                            </ContentPresenter>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Application.Resources>
+</Application>
