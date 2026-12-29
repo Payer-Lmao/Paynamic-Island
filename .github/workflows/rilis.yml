@@ -4,6 +4,7 @@ name: Diagnosa
 # Tag v3.0.0 membuat rilis, tag dengan tanda hubung (v3.0.0-beta.1) membuat pre-release.
 on:
   push:
+    branches: [claude/uji-sebelum]
 
 permissions:
   contents: read
@@ -66,7 +67,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        n: [1, 2, 3, 4, 5, 6, 7, 8]
+        n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8

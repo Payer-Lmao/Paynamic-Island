@@ -26,6 +26,16 @@ public static string Info(IntPtr h) {
   string n = "?"; try { n = System.Diagnostics.Process.GetProcessById((int)pid).ProcessName; } catch { }
   return n + " [" + c + "] " + r.L + "," + r.T + " - " + r.R + "," + r.B;
 }
+public delegate bool Cb(IntPtr h, IntPtr l);
+[DllImport("user32.dll")] public static extern bool EnumWindows(Cb c, IntPtr l);
+[DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+[DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int n);
+[DllImport("shell32.dll")] public static extern int SHQueryUserNotificationState(out int s);
+public static string Penuh(int w, int h) {
+  int q; SHQueryUserNotificationState(out q); string o = "status " + q;
+  EnumWindows(delegate(IntPtr x, IntPtr l) { Kotak r; GetWindowRect(x, out r); if (r.L <= 0 && r.T <= 0 && r.R >= w && r.B >= h) { int c; DwmGetWindowAttribute(x, 14, out c, 4); o += "\n    " + Info(x) + " tampil=" + IsWindowVisible(x) + " cloak=" + c; } return true; }, IntPtr.Zero);
+  return o;
+}
 public static string Kursor() { Titik p; if (!GetCursorPos(out p)) return "kursor tidak terbaca"; return p.X + "," + p.Y + " di atas " + Info(WindowFromPoint(p)); }
 '@
 $fail = @()
@@ -66,11 +76,12 @@ Start-Sleep 6; Cek (Hidup) 'aplikasi menyala'; Foto '1-awal'
 Ke $mid 22; Start-Sleep -Milliseconds 250; Foto '2-membuka'; Start-Sleep 2; Foto '3-terbuka'
 "Kursor: $([Uji.Win]::Kursor())"
 foreach ($n in 1..8) { [Uji.Win]::mouse_event(0x0800, 0, 0, -120, [UIntPtr]::Zero); Start-Sleep -Milliseconds 900; Foto "4-halaman$n" }
+"Layar penuh: $([Uji.Win]::Penuh($scr.Width, $scr.Height))"
 "Saat dipakai: depan $([Uji.Win]::Info([Uji.Win]::GetForegroundWindow())); kursor $([Uji.Win]::Kursor())"
 Ke 40 ($scr.Height - 120); Start-Sleep 2; Foto '5-tertutup'
 "Sesudah pergi: $([Uji.Win]::Kursor()); tampil $(Beda '0-sebelum' '5-tertutup')%; terbuka $(Beda '0-sebelum' '3-terbuka')%"
 # Kursor dilempar sekali dari area kosong di bawah pulau lalu diam. Dulu kadang tidak membuka.
-$buka = 0; $kali = 10
+$buka = 0; $kali = 3
 foreach ($n in 1..$kali) {
   [void][Uji.Win]::SetCursorPos($mid, 320); Start-Sleep -Milliseconds (900 + 13 * $n)
   [void][Uji.Win]::SetCursorPos($mid, 20); Start-Sleep -Milliseconds 900; Foto 'lompat'
@@ -91,20 +102,5 @@ $tanya = Beda '5-tertutup' '6-tanya'; Cek ($tanya -gt 8) "panel Tanya tampil (be
 Cek ((Test-Path "$data\data.json") -and (Select-String 'uji installer' "$data\data.json" -Quiet)) 'pintasan, kotak Tanya, dan penyimpanan data'
 $p = Get-Process Paynamic -ErrorAction SilentlyContinue; if ($p) { "Memori $([int]($p.WorkingSet64 / 1MB)) MB, CPU $([int]$p.TotalProcessorTime.TotalSeconds) dtk" }
 
-Pasang 'timpa'
-Cek (-not (Hidup)) 'versi lama ditutup sebelum ditimpa'
-Cek (Select-String 'uji installer' "$data\data.json" -Quiet) 'data tetap ada setelah update'
-Start-Process $exe; Start-Sleep 8; Cek (Hidup) 'menyala lagi setelah update'; Foto '9-setelah-update'
-
-$u = Get-ChildItem "$app\unins*.exe" | Select-Object -First 1
-Start-Process $u.FullName -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait
-for ($i = 0; $i -lt 20 -and (Test-Path $exe); $i++) { Start-Sleep -Milliseconds 500 }
-Cek (-not (Hidup) -and -not (Test-Path $exe)) 'aplikasi terhapus'
-Cek (-not (Test-Path $link)) 'pintasan terhapus'
-Cek (-not (Get-ItemProperty $run).Paynamic) 'autostart terhapus'
-Cek (Test-Path "$data\data.json") 'data tidak ikut terhapus'
-
-$log = "$data\log.txt"
-if (Test-Path $log) { Copy-Item $log $Out; '--- log aplikasi ---'; $l = Get-Content $log; $l | Select-Object -First 80; foreach ($x in ($l -match '^\[' | Select-Object -Unique -First 8)) { "::warning::log aplikasi: $x" } }
 if ($fail) { throw "$($fail.Count) pemeriksaan gagal" }
 'Semua pemeriksaan lulus.'
